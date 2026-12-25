@@ -356,7 +356,37 @@ function drawHook(ctx: Ctx, shot: Shot, f: number) {
   const blockH = lines.length * lineH;
   const top = H * 0.46 - blockH / 2;
   const widest = Math.max(...lines.map((l) => ctx.measureText(l).width));
-  // (plate removed: the radial vignette above carries the contrast)
+  // Adaptive contrast: read what is actually behind the words on THIS frame and
+  // only darken when the footage there is bright. A fixed plate dims good footage.
+  const pad = Math.round(size * 0.4);
+  const rx = Math.max(0, Math.round(W / 2 - widest / 2 - pad));
+  const ry = Math.max(0, Math.round(top - pad));
+  const rw = Math.min(W - rx, Math.round(widest + pad * 2));
+  const rh = Math.min(H - ry, Math.round(blockH + pad * 2));
+  let lum = 0;
+  if (rw > 8 && rh > 8) {
+    const d = ctx.getImageData(rx, ry, rw, rh).data;
+    const step = 4 * 7;
+    let sum = 0;
+    let n = 0;
+    for (let i = 0; i + 2 < d.length; i += step) {
+      sum += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+      n++;
+    }
+    lum = n ? sum / n : 0;
+  }
+  if (lum > 0.4) {
+    const strength = Math.min(0.6, (lum - 0.4) * 1.5);
+    const cy = top + blockH / 2;
+    const g = ctx.createRadialGradient(W / 2, cy, Math.min(rw, rh) * 0.2, W / 2, cy, Math.max(rw, rh) * 0.8);
+    g.addColorStop(0, `rgba(6,6,8,${strength.toFixed(3)})`);
+    g.addColorStop(0.6, `rgba(6,6,8,${(strength * 0.8).toFixed(3)})`);
+    g.addColorStop(1, 'rgba(6,6,8,0)');
+    ctx.save();
+    ctx.fillStyle = g;
+    ctx.fillRect(rx - pad, ry - pad, rw + pad * 2, rh + pad * 2);
+    ctx.restore();
+  }
   const p = clamp(local / 7);
   ctx.save();
   ctx.globalAlpha = p;
