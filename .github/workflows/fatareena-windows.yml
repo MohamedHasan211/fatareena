@@ -67,7 +67,13 @@ jobs:
           $ErrorActionPreference = 'Stop'
           Start-Process -FilePath '.\Fatareena-Setup.exe' -ArgumentList '/S' -Wait
           $install = Join-Path $env:LOCALAPPDATA 'Programs\Fatareena\Fatareena.exe'
-          if (-not (Test-Path $install)) { throw "Fatareena.exe is not where the installer puts it." }
+          # The installer returns before it has finished writing. Wait for it.
+          for ($i = 0; $i -lt 90 -and -not (Test-Path $install); $i++) { Start-Sleep -Seconds 1 }
+          if (-not (Test-Path $install)) {
+            Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Programs') -ErrorAction SilentlyContinue |
+              ForEach-Object { "found instead: $($_.FullName)" }
+            throw "Fatareena.exe is not where the installer puts it."
+          }
           "installed: $install"
 
           $ffmpeg = Join-Path (Split-Path $install) 'resources\bin\ffmpeg.exe'
