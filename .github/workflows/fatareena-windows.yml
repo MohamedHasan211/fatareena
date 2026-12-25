@@ -1,0 +1,118 @@
+# Builds Fatareena on a real Windows machine, installs it, starts it, and keeps
+# the proof: the installer, its hash, and a picture of the screen.
+name: Fatareena for Windows
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check the types
+        run: npx tsc --noEmit -p tsconfig.json
+
+      - name: Build the app
+        run: node build.mjs
+
+      - name: Stage ffmpeg for the installer
+        run: node scripts/stage-ffmpeg.mjs
+
+      - name: The installer carries ffmpeg
+        shell: pwsh
+        run: |
+          $ff = 'build\bin\ffmpeg.exe'
+          if (-not (Test-Path $ff)) { throw "ffmpeg.exe was not staged." }
+          $size = (Get-Item $ff).Length
+          if ($size -lt 1000000) { throw "ffmpeg.exe is only $size bytes." }
+          "ffmpeg ok: $size bytes"
+
+      - name: Build the installer
+        run: npx electron-builder --win nsis --x64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Hash it
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem release -Filter 'Fatareena-*-win-x64-Setup.exe' | Select-Object -First 1
+          if (-not $setup) { throw "No installer was built." }
+          Copy-Item $setup.FullName (Join-Path $env:GITHUB_WORKSPACE 'Fatareena-Setup.exe')
+          $hash = (Get-FileHash $setup.FullName -Algorithm SHA256).Hash.ToLower()
+          "$hash  Fatareena-Setup.exe" | Set-Content SHA256SUMS.txt -Encoding ascii
+          "installer: $($setup.Name)"
+          "size: $((Get-Item $setup.FullName).Length) bytes"
+          Get-Content SHA256SUMS.txt
+
+      - name: Install it and start it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Start-Process -FilePath '.\Fatareena-Setup.exe' -ArgumentList '/S' -Wait
+          $install = Join-Path $env:LOCALAPPDATA 'Programs\Fatareena\Fatareena.exe'
+          if (-not (Test-Path $install)) { throw "Fatareena.exe is not where the installer puts it." }
+          "installed: $install"
+
+          $ffmpeg = Join-Path (Split-Path $install) 'resources\bin\ffmpeg.exe'
+          if (-not (Test-Path $ffmpeg)) { throw "ffmpeg.exe is not in the installed app." }
+          "ffmpeg in the app: $((Get-Item $ffmpeg).Length) bytes"
+
+          Start-Process -FilePath $install
+          Start-Sleep -Seconds 25
+          $app = Get-Process -Name 'Fatareena' -ErrorAction SilentlyContinue
+          if (-not $app) { throw "Fatareena did not stay open." }
+          "running: $($app.Count) process(es)"
+
+      - name: A picture of the screen
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $shot = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+          $draw = [System.Drawing.Graphics]::FromImage($shot)
+          $draw.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+          $shot.Save("$env:GITHUB_WORKSPACE\fatareena-screen.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          "saved"
+
+      - name: Stop it
+        if: always()
+        shell: pwsh
+        run: Get-Process -Name 'Fatareena' -ErrorAction SilentlyContinue | Stop-Process -Force
+
+      - name: Keep the proof
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fatareena-windows
+          path: |
+            Fatareena-Setup.exe
+            SHA256SUMS.txt
+            fatareena-screen.png
+          if-no-files-found: warn
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ github.ref_name }}" --title "فاترينة ${{ github.ref_name }}" --notes "فاترينة لويندوز. تحوّل صور المنتج لريل جاهز." --repo "${{ github.repository }}" "Fatareena-Setup.exe#Fatareena-Setup.exe" "SHA256SUMS.txt#SHA256SUMS.txt" || `
+          gh release upload "${{ github.ref_name }}" "Fatareena-Setup.exe#Fatareena-Setup.exe" "SHA256SUMS.txt#SHA256SUMS.txt" --clobber --repo "${{ github.repository }}"
