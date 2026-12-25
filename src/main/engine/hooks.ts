@@ -37,7 +37,9 @@ const money = (c: HookContext, mult = 1): string => {
   return `${v.toLocaleString('en-US')} ${c.currency}`;
 };
 
-const cat = (c: HookContext) => c.category || c.name;
+// The user's own product name is more specific than the inferred category,
+// so the copy uses it whole (the painter auto-fits whatever length it gets).
+const cat = (c: HookContext) => c.name || c.category;
 
 const FORMULAS: Formula[] = [
   {

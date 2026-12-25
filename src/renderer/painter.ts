@@ -622,7 +622,10 @@ function drawOutro(ctx: Ctx, shot: Shot, f: number) {
   }
   if (ctaT) {
     const p = clamp((local - 26) / 12);
-    const fit = fitBlock(ctx, ctaT.text, W * 0.82, 62, 34, 2, 'Cairo', 700);
+    // The CTA is the money line: pick the largest size that still wraps to two
+    // lines, capped at 75% of the title, instead of shrinking until it fits one.
+    const cap = Math.round((nameT ? fitBlock(ctx, nameT.text, W * 0.86, 152, 76, 2, 'Alexandria', 800).size : 152) * 0.75);
+    const fit = fitBlock(ctx, ctaT.text, W * 0.88, cap, 44, 2, 'Cairo', 700);
     const opts: TextOpts = { font: `700 ${Math.round(fit.size)}px Cairo`, size: fit.size, color: '#FFFFFF', direction: 'rtl' };
     setFont(ctx, opts, 700);
     ctx.save();
