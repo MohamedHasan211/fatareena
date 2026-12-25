@@ -1,0 +1,69 @@
+{
+  "name": "fatareena",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fatareena - product photos to a ready vertical reel",
+  "main": "dist/main/main.js",
+  "author": "Mohamed Hasan",
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs && electron .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "smoke": "node build.mjs && xvfb-run -a electron --no-sandbox --disable-gpu . --smoke",
+    "pack:win": "node build.mjs && node scripts/stage-ffmpeg.mjs && electron-builder --win --x64 --dir",
+    "stage:ffmpeg": "node scripts/stage-ffmpeg.mjs",
+    "dist:win": "node build.mjs && node scripts/stage-ffmpeg.mjs && electron-builder --win --x64"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "electron": "33.4.11",
+    "electron-builder": "^25.1.8",
+    "esbuild": "^0.25.12",
+    "ffmpeg-static": "^5.2.0",
+    "typescript": "^5.9.3"
+  },
+  "build": {
+    "appId": "com.fatareena.reel",
+    "productName": "Fatareena",
+    "copyright": "Copyright 2026 Mohamed Hasan",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "assets",
+        "to": "assets"
+      },
+      {
+        "from": "build/bin",
+        "to": "bin"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "Fatareena-${version}-win-x64-Setup.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "فاترينة",
+      "artifactName": "Fatareena-${version}-win-x64-Setup.exe"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+import { contextBridge, ipcRenderer } from 'electron';
+
+contextBridge.exposeInMainWorld('fat', {
+  info: () => ipcRenderer.invoke('app:info'),
+  pickImages: () => ipcRenderer.invoke('dialog:pickImages'),
+  pickFolder: () => ipcRenderer.invoke('dialog:pickFolder'),
+  pickMusic: () => ipcRenderer.invoke('dialog:pickMusic'),
+  pickOutput: () => ipcRenderer.invoke('dialog:pickOutput'),
+  plan: (req: unknown) => ipcRenderer.invoke('engine:plan', req),
+  startRender: (req: unknown) => ipcRenderer.invoke('render:start', req),
+  pushFrame: (buf: Uint8Array) => ipcRenderer.invoke('render:frame', buf),
+  finishRender: () => ipcRenderer.invoke('render:finish'),
+  abortRender: () => ipcRenderer.invoke('render:abort'),
+  openPath: (p: string) => ipcRenderer.invoke('shell:openPath', p),
+  showItem: (p: string) => ipcRenderer.invoke('shell:showItem', p),
+  saveJson: (p: string, data: unknown) => ipcRenderer.invoke('fs:saveJson', { path: p, data }),
+  readBase64: (p: string) => ipcRenderer.invoke('fs:readFileBase64', p),
+  fonts: () => ipcRenderer.invoke('fonts:load'),
+  settingsGet: () => ipcRenderer.invoke('settings:get'),
+  settingsSet: (patch: unknown) => ipcRenderer.invoke('settings:set', patch),
+  importFiles: (files: { name: string; bytes: ArrayBuffer }[]) => ipcRenderer.invoke('fs:importFiles', files),
+  screenshot: (p: string) => ipcRenderer.invoke('smoke:screenshot', p),
+  quit: () => ipcRenderer.invoke('smoke:quit'),
+  onProgress: (cb: (p: unknown) => void) => ipcRenderer.on('progress', (_e, p) => cb(p)),
+  onError: (cb: (p: unknown) => void) => ipcRenderer.on('render:error', (_e, p) => cb(p)),
+});

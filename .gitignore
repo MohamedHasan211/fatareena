@@ -1,0 +1,17 @@
+node_modules/
+dist/
+release/
+build/bin/
+*.log
+.DS_Store
+Thumbs.db
+/tmp/
+patch_*.py
+dbg-*.js
+dbg.html
+reel.sh
+run_reel.sh
+smoke.sh
+smoke.js
+build/icon-1024.png
+dbg-*.html
