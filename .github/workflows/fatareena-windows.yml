@@ -73,7 +73,7 @@ jobs:
             $p = Start-Process -FilePath $setup -ArgumentList '/S' -PassThru
             $waited = $true
             try { $p | Wait-Process -Timeout 240 -ErrorAction Stop } catch { $waited = $false }
-            "attempt $attempt: waited=$waited exit=$(if ($waited) { $p.ExitCode } else { 'still running' })"
+            "attempt ${attempt}: waited=$waited exit=$(if ($waited) { $p.ExitCode } else { 'still running' })"
             for ($i = 0; $i -lt 120 -and -not (Test-Path $install); $i++) { Start-Sleep -Seconds 1 }
             if (-not (Test-Path $install)) { Start-Sleep -Seconds 10 }
           }
