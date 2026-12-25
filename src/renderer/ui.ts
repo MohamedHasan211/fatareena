@@ -36,6 +36,9 @@ declare const fat: FatApi;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
+/** Latin digits read as a different font next to Arabic text; use Arabic-Indic. */
+const toArabicDigits = (n: number | string) => String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+
 const state = {
   paths: [] as string[],
   images: [] as ImageInfo[],
@@ -133,7 +136,7 @@ function renderMusicChips() {
   const el = $('music-chips');
   el.innerHTML = '';
   const tracks = [
-    { id: '', label: 'بدون موسيقى (إيقاع داخلي)' },
+    { id: '', label: 'بدون موسيقى' },
     { id: 'cat-walk.mp3', label: 'Cat Walk · 129' },
     { id: 'house-vibez.mp3', label: 'House Vibez · 123' },
     { id: 'tonight-hiphop.mp3', label: 'Tonight · 103' },
@@ -256,7 +259,7 @@ async function analyze() {
 function renderThumbs() {
   const el = $('thumbs');
   el.innerHTML = '';
-  $('img-count').textContent = `${state.images.length} صورة`;
+  $('img-count').textContent = `${toArabicDigits(state.images.length)} صورة`;
   state.images.forEach((im, i) => {
     const d = document.createElement('div');
     d.className = 'thumb';

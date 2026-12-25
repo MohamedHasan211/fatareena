@@ -58,7 +58,9 @@ export function buildPlan(input: PlanInput): Plan {
   const { images, music, language } = input;
   const priceValue = parsePrice(input.price);
   const category = inferCategory(input.name);
-  const ctx = { name: input.name, price: input.price, priceValue, currency: input.currency, category, language };
+  // No price ever reaches the burned copy: the hooks get an empty price so no
+  // formula can print one, and the price stays in product.price for the caption.
+  const ctx = { name: input.name, price: '', priceValue: null as number | null, currency: input.currency, category, language };
   const hook: HookOption = input.hookId ? hookById(ctx, input.hookId) : buildHooks(ctx, 3)[0];
 
   const beat = music.period;
@@ -115,9 +117,7 @@ export function buildPlan(input: PlanInput): Plan {
 
   for (const s of seq) pushShot(s.kind, s.card, s.beats, s.img, s.tr, s.params);
 
-  // 3. price
-  if (input.price) pushShot('price', 'typography/marker-underline-title', 4, 0, 'wipe', { price: input.price, countUp: !!priceValue });
-  // 4. end card
+  // 3. end card (no price card: the price lives in the post caption only)
   pushShot('outro', 'outro/logo-shrink-wordmark-lockup', 6, Math.min(2, imgPool.length - 1), 'dissolve', {});
 
   // --- text ---------------------------------------------------------------
@@ -140,20 +140,12 @@ export function buildPlan(input: PlanInput): Plan {
 
 
 
-  const priceShot = shots.find((s) => s.kind === 'price');
-  if (priceShot) {
-    priceShot.text.push({ role: 'price', text: input.price, startFrame: priceShot.startFrame + 6, frames: priceShot.frames - 10, align: 'center', anchor: 'price' });
-    priceShot.text.push({ role: 'name', text: input.name, startFrame: priceShot.startFrame + 2, frames: priceShot.frames - 6, align: 'center', anchor: 'middle' });
-  }
   const outroShot = shots[shots.length - 1];
   const cta =
     (input.cta && input.cta.trim()) ||
     (language === 'ar' ? DEFAULT_CTA_AR : DEFAULT_CTA_EN);
   outroShot.text.push({ role: 'name', text: input.name, startFrame: outroShot.startFrame + 4, frames: outroShot.frames - 8, align: 'center', anchor: 'middle' });
   outroShot.text.push({ role: 'cta', text: cta, startFrame: outroShot.startFrame + Math.round(outroShot.frames * 0.2), frames: outroShot.frames - Math.round(outroShot.frames * 0.2) - 2, align: 'center', anchor: 'bottom' });
-  if (input.price) {
-    outroShot.text.push({ role: 'price', text: input.price, startFrame: outroShot.startFrame + Math.round(outroShot.frames * 0.35), frames: Math.round(outroShot.frames * 0.6), align: 'center', anchor: 'price' });
-  }
 
   const totalFrames = shots[shots.length - 1].startFrame + shots[shots.length - 1].frames;
   const palette = { bg: '#0B0B0C', ink: '#111113', cream: '#F3EDE4', ...accentFrom(usable) };
