@@ -33,6 +33,7 @@
     },
     "files": [
       "dist/**/*",
+      "!dist/assets/**",
       "package.json"
     ],
     "extraResources": [
