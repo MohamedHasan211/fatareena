@@ -358,7 +358,7 @@ function drawHook(ctx: Ctx, shot: Shot, f: number) {
   const widest = Math.max(...lines.map((l) => ctx.measureText(l).width));
   // Adaptive contrast: read what is actually behind the words on THIS frame and
   // only darken when the footage there is bright. A fixed plate dims good footage.
-  const pad = Math.round(size * 0.4);
+  const pad = Math.round(size * 0.95);
   const rx = Math.max(0, Math.round(W / 2 - widest / 2 - pad));
   const ry = Math.max(0, Math.round(top - pad));
   const rw = Math.min(W - rx, Math.round(widest + pad * 2));
@@ -378,13 +378,22 @@ function drawHook(ctx: Ctx, shot: Shot, f: number) {
   if (lum > 0.4) {
     const strength = Math.min(0.6, (lum - 0.4) * 1.5);
     const cy = top + blockH / 2;
-    const g = ctx.createRadialGradient(W / 2, cy, Math.min(rw, rh) * 0.2, W / 2, cy, Math.max(rw, rh) * 0.8);
+    // A long, elliptical falloff: the edge has to die out well outside the words
+    // or the eye reads a box instead of shadow.
+    // Pure circular falloff, no vertical squash: a squashed gradient shows its
+    // top and bottom edges as a box. The radius runs well past the words.
+    const innerR = Math.min(rw, rh) * 0.12;
+    const outerR = Math.max(rw, rh) * 0.95;
+    const g = ctx.createRadialGradient(W / 2, cy, innerR, W / 2, cy, outerR);
     g.addColorStop(0, `rgba(6,6,8,${strength.toFixed(3)})`);
-    g.addColorStop(0.6, `rgba(6,6,8,${(strength * 0.8).toFixed(3)})`);
+    g.addColorStop(0.3, `rgba(6,6,8,${(strength * 0.9).toFixed(3)})`);
+    g.addColorStop(0.55, `rgba(6,6,8,${(strength * 0.6).toFixed(3)})`);
+    g.addColorStop(0.75, `rgba(6,6,8,${(strength * 0.28).toFixed(3)})`);
+    g.addColorStop(0.9, `rgba(6,6,8,${(strength * 0.09).toFixed(3)})`);
     g.addColorStop(1, 'rgba(6,6,8,0)');
     ctx.save();
     ctx.fillStyle = g;
-    ctx.fillRect(rx - pad, ry - pad, rw + pad * 2, rh + pad * 2);
+    ctx.fillRect(0, 0, W, H);
     ctx.restore();
   }
   const p = clamp(local / 7);
