@@ -78,10 +78,6 @@ jobs:
             if (-not (Test-Path $install)) { Start-Sleep -Seconds 10 }
           }
           if (-not (Test-Path $install)) {
-            Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Programs') -ErrorAction SilentlyContinue |
-              ForEach-Object { "found instead: $($_.FullName)" }
-            Get-ChildItem $env:TEMP -Filter '*.log' -ErrorAction SilentlyContinue |
-              Select-Object -First 5 | ForEach-Object { "temp log: $($_.FullName)" }
             throw "Fatareena.exe is not where the installer puts it."
           }
           "installed: $install"
@@ -130,5 +126,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${{ github.ref_name }}" --title "فاترينة ${{ github.ref_name }}" --notes "فاترينة لويندوز. تحوّل صور المنتج لريل جاهز." --repo "${{ github.repository }}" "Fatareena-Setup.exe#Fatareena-Setup.exe" "SHA256SUMS.txt#SHA256SUMS.txt" || `
+          $notes = @"
+          فاترينة — من صورة المنتج لريل جاهز.
+
+          تحوّل صور المنتج لريل عمودي 1080×1920 بهوك عربي، ترتيب قطع، تفاصيل قريبة، وكارت نهاية بسطر الكومنت.
+
+          - مفيش سعر بيتحرق على الفيديو نهائيًا
+          - ffmpeg جوه التطبيق، مفيش أي تثبيت إضافي
+          - الواجهة عربية بالكامل
+          "@
+          gh release create "${{ github.ref_name }}" --title "فاترينة ${{ github.ref_name }}" --notes $notes --repo "${{ github.repository }}" "Fatareena-Setup.exe#Fatareena-Setup.exe" "SHA256SUMS.txt#SHA256SUMS.txt" || `
           gh release upload "${{ github.ref_name }}" "Fatareena-Setup.exe#Fatareena-Setup.exe" "SHA256SUMS.txt#SHA256SUMS.txt" --clobber --repo "${{ github.repository }}"
